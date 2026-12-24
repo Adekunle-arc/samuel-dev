@@ -564,7 +564,7 @@ function renderProjectsTab() {
                       ${p.coverImageUrl && isSafeHttpUrl(p.coverImageUrl) ? `<img src="${esc(p.coverImageUrl)}" alt="" style="width:76px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);flex-shrink:0;" />` : ''}
                       <div class="min-w-0">
                         <p class="wrap-anywhere" style="font-weight:700;color:var(--admin-navy);">${esc(p.title)}</p>
-                        <p class="font-mono" style="font-size:11px;color:var(--admin-muted);">${esc(p.category)} · ${esc(p.status)} · Order ${p.displayOrder ?? 0}</p>
+                        <p class="font-mono" style="font-size:11px;color:var(--admin-muted);">${esc(p.category)} · ${esc(p.status)} · Order ${p.displayOrder ?? 0}${(p.screenshots || []).length ? ` · ${p.screenshots.length} screenshot${p.screenshots.length === 1 ? '' : 's'}` : ''}</p>
                       </div>
                     </div>
                     <div class="flex-row">
@@ -1146,11 +1146,22 @@ function bindEvents() {
     } catch (err) { setNotice('error', err.message); }
   });
 
-  // Projects modal add/edit
+  // Projects modal add/edit with direct cover & screenshot uploads
   const openProjectModal = (p = null) => {
+    let coverUrl = p?.coverImageUrl || '';
+    let stagedCover = null; // { file, preview }
+    let existingShots = [...(p?.screenshots || [])].filter((u) => u && isSafeHttpUrl(u));
+    let stagedShots = []; // Array<{ file, preview }>
+
+    const cleanupPreviews = () => {
+      if (stagedCover?.preview) URL.revokeObjectURL(stagedCover.preview);
+      stagedShots.forEach((s) => URL.revokeObjectURL(s.preview));
+    };
+
     modalRoot.innerHTML = `
-      <div class="modal-backdrop"><form id="proj-form" class="modal-box stack-sm">
-        <h3 style="font-size:19px;font-weight:700;">${p ? 'Edit Project' : 'Add New Project'}</h3>
+      <div class="modal-backdrop" id="proj-back"><form id="proj-form" class="modal-box stack-sm">
+        <h3 style="font-size:19px;font-weight:700;color:var(--admin-navy);">${p ? 'Edit Project' : 'Add New Project'}</h3>
+        <div id="proj-modal-err" class="admin-notice error hidden" style="font-size:12px;"></div>
         <div><label class="admin-label">Title *</label><input name="title" required class="admin-input" value="${esc(p?.title || '')}" /></div>
         <div class="grid-2">
           <div><label class="admin-label">Category</label>
@@ -1169,40 +1180,214 @@ function bindEvents() {
         <div><label class="admin-label">Short Description *</label><textarea name="shortDescription" rows="2" required class="admin-textarea">${esc(p?.shortDescription || '')}</textarea></div>
         <div><label class="admin-label">Overview *</label><textarea name="overview" rows="3" required class="admin-textarea">${esc(p?.overview || '')}</textarea></div>
         <div><label class="admin-label">Technologies (comma separated)</label><input name="technologies" class="admin-input" placeholder="HTML5, CSS3, JavaScript" value="${esc((p?.technologies || []).join(', '))}" /></div>
+
+        <div class="proj-upload-box">
+          <div class="flex-between">
+            <label class="admin-label" style="margin:0;">Website Cover Picture</label>
+            <div class="flex-row" style="gap:6px;">
+              <label class="admin-btn admin-btn-xs" style="cursor:pointer;">
+                ${icon('image', 14)} Upload Cover
+                <input type="file" id="proj-cover-file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+              </label>
+              <button type="button" class="admin-btn admin-btn-danger admin-btn-xs ${coverUrl ? '' : 'hidden'}" id="proj-cover-clear">Remove</button>
+            </div>
+          </div>
+          <div id="proj-cover-preview-wrap" class="proj-cover-preview ${coverUrl ? '' : 'hidden'}">
+            <img id="proj-cover-preview-img" src="${coverUrl ? esc(coverUrl) : ''}" alt="Project cover preview" />
+          </div>
+          <input name="coverImageUrl" id="proj-cover-url" class="admin-input bg-white" placeholder="Or paste a cover image URL (optional)" value="${esc(coverUrl)}" style="font-size:12px;padding:8px 10px;" />
+        </div>
+
+        <div class="proj-upload-box">
+          <div class="flex-between">
+            <div>
+              <label class="admin-label" style="margin:0;">Website Screenshots (<span id="proj-shots-count">${existingShots.length}</span> / 12)</label>
+              <p style="font-size:11px;color:var(--admin-muted);">Shown in the project case study gallery.</p>
+            </div>
+            <label class="admin-btn admin-btn-xs" style="cursor:pointer;">
+              ${icon('upload', 14)} Add Screenshots
+              <input type="file" id="proj-shots-file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+            </label>
+          </div>
+          <div id="proj-shots-grid" class="proj-shots-grid ${existingShots.length === 0 ? 'hidden' : ''}"></div>
+        </div>
+
         <div class="grid-2">
-          <div><label class="admin-label">Cover Image URL</label><input name="coverImageUrl" class="admin-input" value="${esc(p?.coverImageUrl || '')}" /></div>
-          <div><label class="admin-label">Live Site URL</label><input name="liveUrl" class="admin-input" value="${esc(p?.liveUrl || '')}" /></div>
+          <div><label class="admin-label">Live Site URL</label><input name="liveUrl" class="admin-input" placeholder="https://..." value="${esc(p?.liveUrl || '')}" /></div>
+          <div><label class="admin-label">GitHub URL</label><input name="githubUrl" class="admin-input" placeholder="https://github.com/..." value="${esc(p?.githubUrl || '')}" /></div>
         </div>
         <div class="grid-2">
-          <div><label class="admin-label">GitHub URL</label><input name="githubUrl" class="admin-input" value="${esc(p?.githubUrl || '')}" /></div>
           <div><label class="admin-label">Display Order</label><input type="number" name="displayOrder" class="admin-input" value="${p?.displayOrder ?? state.projects.length}" /></div>
+          <div><label class="admin-label">Completion Date</label><input name="completionDate" class="admin-input" placeholder="e.g. 2026" value="${esc(p?.completionDate || '')}" /></div>
         </div>
         <div class="flex-row" style="justify-content:flex-end;padding-top:8px;">
           <button type="button" class="admin-btn" id="m-cancel">Cancel</button>
-          <button type="submit" class="admin-btn admin-btn-primary">Save Project</button>
+          <button type="submit" class="admin-btn admin-btn-primary" id="proj-save-btn">Save Project</button>
         </div>
       </form></div>`;
-    document.getElementById('m-cancel').onclick = closeModal;
+
+    const coverWrap = document.getElementById('proj-cover-preview-wrap');
+    const coverImg = document.getElementById('proj-cover-preview-img');
+    const coverClear = document.getElementById('proj-cover-clear');
+    const coverUrlInput = document.getElementById('proj-cover-url');
+    const shotsGrid = document.getElementById('proj-shots-grid');
+    const shotsCount = document.getElementById('proj-shots-count');
+    const errBox = document.getElementById('proj-modal-err');
+
+    const syncCoverUI = () => {
+      const src = stagedCover?.preview || (isSafeHttpUrl(coverUrl) ? coverUrl : '');
+      if (src) {
+        coverImg.src = src;
+        coverWrap.classList.remove('hidden');
+        coverClear.classList.remove('hidden');
+      } else {
+        coverImg.src = '';
+        coverWrap.classList.add('hidden');
+        coverClear.classList.add('hidden');
+      }
+    };
+
+    const syncShotsUI = () => {
+      const total = existingShots.length + stagedShots.length;
+      shotsCount.textContent = String(total);
+      shotsGrid.classList.toggle('hidden', total === 0);
+      shotsGrid.innerHTML = [
+        ...existingShots.map(
+          (url, idx) => `
+          <div class="proj-shot-thumb">
+            <img src="${esc(url)}" alt="Screenshot ${idx + 1}" />
+            <button type="button" class="proj-shot-remove" data-rm-exist="${idx}" aria-label="Remove screenshot">×</button>
+          </div>`,
+        ),
+        ...stagedShots.map(
+          (s, idx) => `
+          <div class="proj-shot-thumb">
+            <img src="${s.preview}" alt="New screenshot ${idx + 1}" />
+            <button type="button" class="proj-shot-remove" data-rm-stage="${idx}" aria-label="Remove screenshot">×</button>
+          </div>`,
+        ),
+      ].join('');
+      shotsGrid.querySelectorAll('[data-rm-exist]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          existingShots.splice(Number(btn.getAttribute('data-rm-exist')), 1);
+          syncShotsUI();
+        }),
+      );
+      shotsGrid.querySelectorAll('[data-rm-stage]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-rm-stage'));
+          URL.revokeObjectURL(stagedShots[idx].preview);
+          stagedShots.splice(idx, 1);
+          syncShotsUI();
+        }),
+      );
+    };
+
+    syncCoverUI();
+    syncShotsUI();
+
+    document.getElementById('proj-cover-file')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (stagedCover?.preview) URL.revokeObjectURL(stagedCover.preview);
+      stagedCover = { file, preview: URL.createObjectURL(file) };
+      e.target.value = '';
+      syncCoverUI();
+    });
+    coverClear?.addEventListener('click', () => {
+      if (stagedCover?.preview) URL.revokeObjectURL(stagedCover.preview);
+      stagedCover = null;
+      coverUrl = '';
+      coverUrlInput.value = '';
+      syncCoverUI();
+    });
+    coverUrlInput?.addEventListener('input', () => {
+      if (stagedCover?.preview) URL.revokeObjectURL(stagedCover.preview);
+      stagedCover = null;
+      coverUrl = coverUrlInput.value.trim();
+      syncCoverUI();
+    });
+    document.getElementById('proj-shots-file')?.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      const remaining = Math.max(0, 12 - existingShots.length - stagedShots.length);
+      files.slice(0, remaining).forEach((file) => {
+        const dup = stagedShots.some(
+          (s) => s.file.name === file.name && s.file.size === file.size && s.file.lastModified === file.lastModified,
+        );
+        if (!dup) stagedShots.push({ file, preview: URL.createObjectURL(file) });
+      });
+      e.target.value = '';
+      syncShotsUI();
+    });
+
+    const cancelModal = () => {
+      cleanupPreviews();
+      closeModal();
+    };
+    document.getElementById('m-cancel').onclick = cancelModal;
+    document.getElementById('proj-back').onclick = (e) => {
+      if (e.target.id === 'proj-back') cancelModal();
+    };
+
     document.getElementById('proj-form').onsubmit = async (e) => {
       e.preventDefault();
+      errBox.classList.add('hidden');
+      const saveBtn = document.getElementById('proj-save-btn');
+      const cancelBtn = document.getElementById('m-cancel');
+      saveBtn.disabled = true;
+      cancelBtn.disabled = true;
       const fd = new FormData(e.target);
-      await saveProjectAdmin({
-        id: p?.id,
-        slug: p?.slug,
-        title: String(fd.get('title')),
-        category: String(fd.get('category')),
-        status: String(fd.get('status')),
-        shortDescription: String(fd.get('shortDescription')),
-        overview: String(fd.get('overview')),
-        technologies: String(fd.get('technologies') || '').split(',').map((t) => t.trim()).filter(Boolean),
-        coverImageUrl: String(fd.get('coverImageUrl') || ''),
-        liveUrl: String(fd.get('liveUrl') || ''),
-        githubUrl: String(fd.get('githubUrl') || ''),
-        displayOrder: Number(fd.get('displayOrder')) || 0,
-      });
-      closeModal();
-      await loadAllData();
-      setNotice('success', 'Project saved.');
+      try {
+        let finalCover = coverUrlInput.value.trim();
+        if (stagedCover) {
+          saveBtn.textContent = 'Uploading cover...';
+          const opt = await optimizeImageFile(stagedCover.file, 1280, 0.82);
+          const up = await uploadBlobToFirestore(opt.blob, stagedCover.file.name, opt.mimeType, 'project');
+          finalCover = up.url;
+        }
+        let uploadedShots = [];
+        if (stagedShots.length > 0) {
+          saveBtn.textContent = `Uploading screenshots (0/${stagedShots.length})...`;
+          let done = 0;
+          uploadedShots = await Promise.all(
+            stagedShots.map(async (s) => {
+              const opt = await optimizeImageFile(s.file, 1280, 0.8);
+              const up = await uploadBlobToFirestore(opt.blob, s.file.name, opt.mimeType, 'shot');
+              done += 1;
+              saveBtn.textContent = `Uploading screenshots (${done}/${stagedShots.length})...`;
+              return up.url;
+            }),
+          );
+        }
+        saveBtn.textContent = 'Saving project...';
+        const allShots = [...existingShots, ...uploadedShots].filter((u, i, arr) => u && arr.indexOf(u) === i).slice(0, 12);
+        await saveProjectAdmin({
+          id: p?.id,
+          slug: p?.slug,
+          title: String(fd.get('title')),
+          category: String(fd.get('category')),
+          status: String(fd.get('status')),
+          shortDescription: String(fd.get('shortDescription')),
+          overview: String(fd.get('overview')),
+          technologies: String(fd.get('technologies') || '').split(',').map((t) => t.trim()).filter(Boolean),
+          coverImageUrl: finalCover,
+          screenshots: allShots,
+          liveUrl: String(fd.get('liveUrl') || ''),
+          githubUrl: String(fd.get('githubUrl') || ''),
+          completionDate: String(fd.get('completionDate') || ''),
+          displayOrder: Number(fd.get('displayOrder')) || 0,
+        });
+        cleanupPreviews();
+        closeModal();
+        await loadAllData();
+        setNotice('success', 'Project saved with pictures.');
+      } catch (err) {
+        errBox.textContent = err?.message || 'Could not save project.';
+        errBox.classList.remove('hidden');
+        saveBtn.disabled = false;
+        cancelBtn.disabled = false;
+        saveBtn.textContent = 'Save Project';
+      }
     };
   };
   document.getElementById('btn-add-proj')?.addEventListener('click', () => openProjectModal(null));
