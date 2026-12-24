@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "SiteProfile": {
+      "title": "Site Profile",
+      "description": "Public personal portfolio profile, contact details, availability status, and active portrait reference.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 120 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "headline": { "type": "string", "maxLength": 160 },
+        "subheadline": { "type": "string", "maxLength": 160 },
+        "introduction": { "type": "string", "maxLength": 600 },
+        "biography": { "type": "string", "maxLength": 4000 },
+        "location": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "sammieStudioNote": { "type": "string", "maxLength": 500 },
+        "availabilityStatus": {
+          "type": "string",
+          "enum": [
+            "Available for opportunities",
+            "Open to internships",
+            "Open to collaboration",
+            "Available for freelance projects",
+            "Currently unavailable"
+          ],
+          "maxLength": 80
+        },
+        "showAvailability": { "type": "boolean" },
+        "activePhotoId": { "type": "string", "maxLength": 128 },
+        "activePhotoUrl": { "type": "string", "maxLength": 2000 },
+        "activePhotoAlt": { "type": "string", "maxLength": 200 },
+        "activePhotoFocus": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "displayName",
+        "headline",
+        "subheadline",
+        "introduction",
+        "biography",
+        "location",
+        "email",
+        "phone",
+        "availabilityStatus",
+        "showAvailability",
+        "updatedAt"
+      ]
+    },
+    "ProfilePhoto": {
+      "title": "Profile Photo",
+      "description": "Uploaded portrait asset belonging to Adeniran Samuel's private photo library.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "url": { "type": "string", "maxLength": 2000 },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "altText": { "type": "string", "maxLength": 200 },
+        "focalPoint": { "type": "string", "maxLength": 40 },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "sizeBytes": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url", "altText", "focalPoint", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "Media Library Asset",
+      "description": "Central visual asset for project covers, screenshots, or general media management.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Profile", "Projects", "General"], "maxLength": 40 },
+        "url": { "type": "string", "maxLength": 2000 },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "altText": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "sizeBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "url", "createdAt"]
+    },
+    "PortfolioProject": {
+      "title": "Portfolio Project Case Study",
+      "description": "Interactive gallery item and full case study specification.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Web Development", "Graphic Design"], "maxLength": 60 },
+        "shortDescription": { "type": "string", "maxLength": 350 },
+        "overview": { "type": "string", "maxLength": 2000 },
+        "problemSolved": { "type": "string", "maxLength": 1500 },
+        "objectives": { "type": "string", "maxLength": 1500 },
+        "roleAndContribution": { "type": "string", "maxLength": 1500 },
+        "implementationDetails": { "type": "string", "maxLength": 2500 },
+        "challengesAndSolutions": { "type": "string", "maxLength": 2000 },
+        "technologies": { "type": "array" },
+        "coverImageUrl": { "type": "string", "maxLength": 2000 },
+        "screenshots": { "type": "array" },
+        "liveUrl": { "type": "string", "maxLength": 500 },
+        "githubUrl": { "type": "string", "maxLength": 500 },
+        "completionDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["published", "draft"], "maxLength": 20 },
+        "displayOrder": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "isPlaceholder": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "category",
+        "shortDescription",
+        "overview",
+        "technologies",
+        "status",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkillItem": {
+      "title": "Skill Item",
+      "description": "Technical or complementary professional skill displayed cleanly without arbitrary percentages.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Primary Technical", "Complementary Creative", "Professional"], "maxLength": 50 },
+        "description": { "type": "string", "maxLength": 300 },
+        "displayOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "description", "displayOrder", "updatedAt"]
+    },
+    "ExperienceEntry": {
+      "title": "Education or Experience Entry",
+      "description": "Verified educational credential or professional work experience item.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["education", "work"], "maxLength": 20 },
+        "title": { "type": "string", "maxLength": 140 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "period": { "type": "string", "maxLength": 60 },
+        "highlights": { "type": "array" },
+        "displayOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "title", "organization", "period", "highlights", "displayOrder", "updatedAt"]
+    },
+    "CvDocument": {
+      "title": "Curriculum Vitae Document",
+      "description": "Active CV metadata and public download visibility toggle.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "fileUrl": { "type": "string", "maxLength": 2000 },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "fileSizeBytes": { "type": "number" },
+        "allowDownload": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "fileName", "fileUrl", "allowDownload", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "Contact Message",
+      "description": "Visitor inquiry submitted via contact form (strict PII isolation).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 140 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "read", "createdAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "Analytics Event",
+      "description": "Privacy-conscious aggregate portfolio interaction event without PII.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": ["page_view", "project_view", "project_link_click", "cv_download", "contact_click", "contact_submit"],
+          "maxLength": 40
+        },
+        "path": { "type": "string", "maxLength": 200 },
+        "projectSlug": { "type": "string", "maxLength": 120 },
+        "deviceCategory": { "type": "string", "enum": ["desktop", "tablet", "mobile"], "maxLength": 20 },
+        "browserCategory": { "type": "string", "maxLength": 40 },
+        "referrer": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "path", "deviceCategory", "browserCategory", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/SiteProfile" },
+      "description": "Stores public portfolio profile, availability, and active portrait link."
+    },
+    "/profile_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/ProfilePhoto" },
+      "description": "Admin-only library of uploaded profile portraits."
+    },
+    "/media_library/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Admin-only central media asset registry."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Published projects publicly readable; drafts and mutations restricted to admin."
+    },
+    "/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillItem" },
+      "description": "Publicly readable technical and complementary skills managed by admin."
+    },
+    "/experiences/{expId}": {
+      "schema": { "$ref": "#/entities/ExperienceEntry" },
+      "description": "Publicly readable verified education and work history managed by admin."
+    },
+    "/cv_documents/{cvId}": {
+      "schema": { "$ref": "#/entities/CvDocument" },
+      "description": "Active CV metadata readable publicly only when downloads are enabled."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "PII-isolated visitor messages: public create only, admin-only read/update/delete."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Anonymous interaction events: public validated create only, admin-only read/delete."
+    }
+  }
+}
