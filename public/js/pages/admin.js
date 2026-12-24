@@ -151,8 +151,28 @@ async function loadAllData() {
 // ---------------------------------------------------------------------------
 // Gate View (Passcode + Google Owner Account)
 // ---------------------------------------------------------------------------
+function formatGoogleAuthError(err) {
+  const code = String(err?.code || '');
+  const host = window.location.hostname || 'this domain';
+  if (code === 'auth/cancelled-popup-request' || code === 'auth/popup-closed-by-user') return '';
+  if (code === 'auth/unauthorized-domain') {
+    return `Google Sign-In is blocked for "${host}". Open Firebase Console → Authentication → Settings → Authorized domains (project digital-wharf-4c9s2), add "${host}", then try again.`;
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Your browser blocked the Google Sign-In popup. Allow popups for this site and click Sign in with Google again.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Google Sign-In is not enabled in Firebase Console → Authentication → Sign-in method.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error during Google Sign-In. Check your internet connection and try again.';
+  }
+  return err?.message || 'Google Sign-In failed.';
+}
+
 function renderGate() {
   const isOwner = isOwnerUser(state.firebaseUser);
+  const configured = state.authStatus.hasPasscodeConfigured;
   root.innerHTML = `
     <div class="admin-gate">
       <div class="admin-card stack-lg" style="width:100%;max-width:440px;">
@@ -164,34 +184,65 @@ function renderGate() {
           <p style="font-size:12px;color:var(--admin-muted);">Private workspace for ${esc(state.profile.displayName)}</p>
         </div>
 
-        ${state.authError ? `<div class="admin-notice error" style="font-size:12px;">${esc(state.authError)}</div>` : ''}
+        ${state.authError ? `<div class="admin-notice error wrap-anywhere" style="font-size:12px;line-height:1.55;">${esc(state.authError)}</div>` : ''}
 
         <div style="padding:16px;border-radius:12px;background:var(--paper);border:1px solid var(--admin-line);" class="stack-sm">
           <div class="flex-between">
             <span class="font-mono" style="font-size:12px;font-weight:700;color:var(--admin-navy);">1. Portal Passcode</span>
-            ${state.passcodeToken ? `<span style="font-size:12px;font-weight:700;color:var(--ok);">✓ Unlocked</span>` : ''}
+            ${state.passcodeToken ? `<span style="font-size:12px;font-weight:700;color:var(--ok);">✓ Signed in</span>` : ''}
           </div>
           ${
             !state.passcodeToken && state.authStatus.loaded
-              ? `<form id="gate-pass-form" class="stack-sm">
+              ? `<form id="gate-pass-form" class="stack-sm" autocomplete="${configured ? 'on' : 'off'}">
                    ${
-                     !state.authStatus.hasPasscodeConfigured
-                       ? `<p style="font-size:12px;color:var(--admin-muted);">First-run setup: create a portal passcode (at least 6 characters).</p>`
+                     !configured
+                       ? `<p style="font-size:12px;color:var(--admin-muted);line-height:1.5;">First-run setup: create a portal passcode (at least 6 characters).</p>`
                        : ''
                    }
-                   <input type="password" id="gate-pass" required placeholder="${state.authStatus.hasPasscodeConfigured ? 'Enter portal passcode' : 'Create portal passcode'}" class="admin-input bg-white" />
+                   <div class="pass-field">
+                     <input
+                       type="password"
+                       id="gate-pass"
+                       required
+                       minlength="${configured ? '1' : '6'}"
+                       autocomplete="${configured ? 'current-password' : 'new-password'}"
+                       placeholder="${configured ? 'Enter portal passcode' : 'Create portal passcode'}"
+                       class="admin-input bg-white"
+                     />
+                     <button type="button" class="pass-toggle" data-toggle-pass="gate-pass" aria-label="Show passcode" title="Show passcode">
+                       ${icon('eye', 16)}
+                     </button>
+                   </div>
                    ${
-                     !state.authStatus.hasPasscodeConfigured
-                       ? `<input type="password" id="gate-pass-confirm" required placeholder="Confirm portal passcode" class="admin-input bg-white" />`
+                     !configured
+                       ? `<div class="pass-field">
+                            <input
+                              type="password"
+                              id="gate-pass-confirm"
+                              required
+                              minlength="6"
+                              autocomplete="new-password"
+                              placeholder="Confirm portal passcode"
+                              class="admin-input bg-white"
+                            />
+                            <button type="button" class="pass-toggle" data-toggle-pass="gate-pass-confirm" aria-label="Show passcode" title="Show passcode">
+                              ${icon('eye', 16)}
+                            </button>
+                          </div>`
                        : ''
                    }
                    <button type="submit" id="gate-pass-btn" class="admin-btn admin-btn-primary w-full">
-                     ${state.authStatus.hasPasscodeConfigured ? 'Verify Passcode' : 'Set & Unlock Portal'}
+                     ${configured ? 'Sign In' : 'Set Passcode & Sign In'}
                    </button>
+                   ${
+                     !configured
+                       ? `<p class="gate-hint">Tip: set <code>ADMIN_PASSCODE</code> in Vercel Environment Variables so you only sign in with it and never see first-run setup after redeploys.</p>`
+                       : ''
+                   }
                  </form>`
               : !state.authStatus.loaded
                 ? `<p style="font-size:12px;color:var(--admin-muted);">Checking portal status...</p>`
-                : ''
+                : `<p style="font-size:12px;color:var(--admin-muted);">Passcode verified for this session.</p>`
           }
         </div>
 
@@ -210,7 +261,8 @@ function renderGate() {
                        <p style="font-size:12px;color:#991B1B;">Signed in as <strong>${esc(state.firebaseUser.email)}</strong>, which does not match owner permissions (<code>${OWNER_EMAIL}</code>).</p>
                        <button type="button" id="gate-signout" class="admin-btn w-full">Sign Out & Switch Account</button>
                      </div>`
-                  : `<button type="button" id="gate-google" class="admin-btn w-full">${icon('shield', 16)} Sign in with Google</button>`
+                  : `<button type="button" id="gate-google" class="admin-btn w-full">${icon('shield', 16)} Sign in with Google</button>
+                     <p class="gate-hint">Required to save edits to your live database as <code>${esc(OWNER_EMAIL)}</code>.</p>`
           }
         </div>
 
@@ -220,6 +272,19 @@ function renderGate() {
       </div>
     </div>`;
 
+  root.querySelectorAll('[data-toggle-pass]').forEach((toggle) => {
+    toggle.addEventListener('click', () => {
+      const targetId = toggle.getAttribute('data-toggle-pass');
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggle.innerHTML = icon(show ? 'eyeOff' : 'eye', 16);
+      toggle.setAttribute('aria-label', show ? 'Hide passcode' : 'Show passcode');
+      toggle.setAttribute('title', show ? 'Hide passcode' : 'Show passcode');
+    });
+  });
+
   document.getElementById('gate-pass-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     state.authError = '';
@@ -228,10 +293,10 @@ function renderGate() {
     if (!state.authStatus.hasPasscodeConfigured) {
       const conf = document.getElementById('gate-pass-confirm').value;
       if (pass.trim().length < 6) { state.authError = 'Passcode must be at least 6 characters.'; return render(); }
-      if (pass !== conf) { state.authError = 'Passcodes do not match.'; return render(); }
+      if (pass !== conf) { state.authError = 'Passcodes do not match. Please enter the same passcode in both fields.'; return render(); }
     }
     btn.disabled = true;
-    btn.textContent = 'Verifying...';
+    btn.textContent = 'Signing in...';
     try {
       const endpoint = state.authStatus.hasPasscodeConfigured ? '/api/auth/verify-passcode' : '/api/auth/setup-passcode';
       const res = await fetch(endpoint, {
@@ -240,25 +305,29 @@ function renderGate() {
         body: JSON.stringify({ passcode: pass }),
       });
       const data = await res.json();
-      if (!res.ok || !data.token) throw new Error(data.error || 'Verification failed.');
+      if (!res.ok || !data.token) throw new Error(data.error || 'Incorrect passcode.');
       state.passcodeToken = data.token;
       state.authStatus.hasPasscodeConfigured = true;
       if (isOwnerUser(state.firebaseUser)) await loadAllData();
       else render();
     } catch (err) {
-      state.authError = err.message || 'Verification failed.';
+      state.authError = err.message || 'Sign in failed.';
       render();
     }
   });
 
   document.getElementById('gate-google')?.addEventListener('click', async () => {
+    const gBtn = document.getElementById('gate-google');
     state.authError = '';
+    if (gBtn) {
+      gBtn.disabled = true;
+      gBtn.innerHTML = `${icon('shield', 16)} Opening Google Sign-In...`;
+    }
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const code = String(err?.code || '');
-      if (code === 'auth/cancelled-popup-request' || code === 'auth/popup-closed-by-user') return;
-      state.authError = err.message || 'Google Sign-In failed.';
+      const msg = formatGoogleAuthError(err);
+      if (msg) state.authError = msg;
       render();
     }
   });
@@ -298,7 +367,7 @@ function renderOverviewTab() {
 
       <div class="admin-card stack-md">
         <h2 style="font-size:18px;font-weight:700;color:var(--admin-navy);">Quick Actions</h2>
-        <div class="flex-row">
+        <div class="flex-row admin-quick-actions">
           <button type="button" class="admin-btn admin-btn-primary" data-goto="photos">${icon('camera', 15)} Manage Photos</button>
           <button type="button" class="admin-btn" data-goto="profile">${icon('edit', 15)} Edit Bio & Studio Link</button>
           <button type="button" class="admin-btn" data-goto="projects">${icon('plus', 15)} Add Project</button>
@@ -322,7 +391,7 @@ function renderPhotosTab() {
             <h2 style="font-size:20px;font-weight:700;color:var(--admin-navy);">Upload Portrait Photos</h2>
             <p style="font-size:13px;color:var(--admin-muted);">Select one or multiple photos, preview them in fixed 3:4 frames, then click <strong>Upload Photos</strong>.</p>
           </div>
-          <div class="flex-row">
+          <div class="flex-row admin-upload-actions">
             <label class="admin-btn" style="cursor:pointer;">
               ${icon('camera', 15)} Select Pictures
               <input type="file" id="photo-file-input" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
@@ -490,11 +559,11 @@ function renderProjectsTab() {
             : state.projects
                 .map(
                   (p) => `
-                  <div class="admin-card flex-between">
-                    <div class="flex-row" style="gap:14px;">
-                      ${p.coverImageUrl && isSafeHttpUrl(p.coverImageUrl) ? `<img src="${esc(p.coverImageUrl)}" alt="" style="width:76px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);" />` : ''}
-                      <div>
-                        <p style="font-weight:700;color:var(--admin-navy);">${esc(p.title)}</p>
+                  <div class="admin-card flex-between admin-list-row">
+                    <div class="flex-row min-w-0" style="gap:14px;">
+                      ${p.coverImageUrl && isSafeHttpUrl(p.coverImageUrl) ? `<img src="${esc(p.coverImageUrl)}" alt="" style="width:76px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);flex-shrink:0;" />` : ''}
+                      <div class="min-w-0">
+                        <p class="wrap-anywhere" style="font-weight:700;color:var(--admin-navy);">${esc(p.title)}</p>
                         <p class="font-mono" style="font-size:11px;color:var(--admin-muted);">${esc(p.category)} · ${esc(p.status)} · Order ${p.displayOrder ?? 0}</p>
                       </div>
                     </div>
@@ -519,7 +588,7 @@ function renderMediaTab() {
             <h2 style="font-size:20px;font-weight:700;color:var(--admin-navy);">Media Library</h2>
             <p style="font-size:13px;color:var(--admin-muted);">Upload screenshots or supporting graphics. All assets align neatly in 4:3 cards.</p>
           </div>
-          <div class="flex-row">
+          <div class="flex-row admin-upload-actions">
             <select id="media-cat" class="admin-select" style="width:auto;padding:8px 10px;font-size:12px;">
               ${['Projects', 'General', 'Profile'].map((c) => `<option value="${c}" ${state.mediaCategory === c ? 'selected' : ''}>${c}</option>`).join('')}
             </select>
@@ -586,8 +655,8 @@ function renderCredentialsTab() {
           ${state.skills
             .map(
               (s) => `
-              <div class="flex-between" style="padding:10px 12px;background:var(--paper);border-radius:10px;border:1px solid var(--admin-line);">
-                <div>
+              <div class="flex-between admin-list-row" style="padding:10px 12px;background:var(--paper);border-radius:10px;border:1px solid var(--admin-line);">
+                <div class="min-w-0">
                   <strong style="font-size:14px;color:var(--admin-navy);">${esc(s.name)}</strong>
                   <span class="font-mono" style="font-size:11px;color:var(--admin-accent);margin-left:8px;">${esc(s.category)}</span>
                   <p style="font-size:12px;color:var(--admin-muted);">${esc(s.description)}</p>
@@ -611,8 +680,8 @@ function renderCredentialsTab() {
           ${state.experiences
             .map(
               (e) => `
-              <div class="flex-between" style="padding:12px;background:var(--paper);border-radius:10px;border:1px solid var(--admin-line);">
-                <div>
+              <div class="flex-between admin-list-row" style="padding:12px;background:var(--paper);border-radius:10px;border:1px solid var(--admin-line);">
+                <div class="min-w-0">
                   <p class="font-mono" style="font-size:10px;color:var(--admin-accent);text-transform:uppercase;">${esc(e.kind)} · ${esc(e.period)}</p>
                   <strong style="font-size:14px;color:var(--admin-navy);">${esc(e.title)}</strong>
                   <p style="font-size:12px;color:var(--admin-muted);">${esc(e.organization)}</p>
@@ -635,9 +704,9 @@ function renderCvTab() {
     <div class="stack-md">
       <div class="admin-card stack-md">
         <h2 style="font-size:22px;font-weight:700;color:var(--admin-navy);">CV / Resume Manager</h2>
-        <div style="padding:14px;background:var(--paper);border-radius:12px;border:1px solid var(--admin-line);" class="flex-between">
-          <div>
-            <p style="font-size:13px;font-weight:700;color:var(--admin-navy);">${esc(c.fileName)}</p>
+        <div style="padding:14px;background:var(--paper);border-radius:12px;border:1px solid var(--admin-line);" class="flex-between admin-list-row">
+          <div class="min-w-0">
+            <p class="wrap-anywhere" style="font-size:13px;font-weight:700;color:var(--admin-navy);">${esc(c.fileName)}</p>
             <p style="font-size:11px;color:var(--admin-muted);">${c.allowDownload ? 'Public download enabled' : 'Public download disabled'} ${c.fileSizeBytes ? `· ${formatBytes(c.fileSizeBytes)}` : ''}</p>
           </div>
           <a href="${esc(c.fileUrl)}" target="_blank" rel="noopener noreferrer" class="admin-btn admin-btn-xs">${icon('external', 13)} Open PDF</a>
@@ -659,7 +728,7 @@ function renderCvTab() {
 
         <div class="stack-sm">
           <label class="admin-label">Upload Replacement PDF (Step 1: Select → Step 2: Upload & Save)</label>
-          <div class="flex-row">
+          <div class="flex-row admin-upload-actions">
             <label class="admin-btn" style="cursor:pointer;">
               ${icon('file', 15)} Select PDF File
               <input type="file" id="cv-file-input" accept="application/pdf" class="hidden" />
@@ -685,7 +754,7 @@ function renderMessagesTab() {
               .map(
                 (m) => `
                 <div style="padding:14px;border-radius:12px;border:1px solid ${m.read ? 'var(--admin-line)' : 'var(--admin-accent)'};background:${m.read ? 'var(--paper)' : '#FFF7ED'};" class="stack-sm">
-                  <div class="flex-between">
+                  <div class="flex-between admin-list-row">
                     <div>
                       <strong style="font-size:14px;color:var(--admin-navy);">${esc(m.subject)}</strong>
                       <p style="font-size:12px;color:var(--admin-muted);">${esc(m.name)} · <a href="mailto:${esc(m.email)}" style="color:var(--admin-accent);">${esc(m.email)}</a> · ${formatDate(m.createdAt)}</p>
@@ -765,7 +834,7 @@ function render() {
           <p class="font-mono" style="font-size:11px;text-transform:uppercase;color:var(--admin-accent);">Private Content Management Portal</p>
           <h1 style="font-size:22px;font-weight:700;color:var(--admin-navy);">${esc(state.profile.displayName)} Dashboard</h1>
         </div>
-        <div class="flex-row">
+        <div class="flex-row admin-header-actions">
           <button type="button" class="admin-btn admin-btn-xs" id="btn-refresh" ${state.loading ? 'disabled' : ''}>${icon('refresh', 14)} Refresh</button>
           <a href="/" class="admin-btn admin-btn-xs">${icon('external', 14)} View Site</a>
           <button type="button" class="admin-btn admin-btn-primary admin-btn-xs" id="btn-lock">${icon('logout', 14)} Lock</button>

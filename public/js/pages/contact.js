@@ -64,7 +64,7 @@ function renderContact(profile) {
           </div>
         </aside>
 
-        <div class="card stack-md" style="padding:28px;">
+        <div class="card stack-md">
           <div>
             <h2 style="font-size:24px;font-weight:700;">Send a Direct Message</h2>
             <p style="font-size:14px;color:var(--ink-muted);margin-top:4px;">All inquiries are saved directly to my private inbox for prompt follow-up.</p>

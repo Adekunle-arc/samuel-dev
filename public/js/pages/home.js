@@ -245,6 +245,8 @@ function renderHome(profile, cv) {
 
   function updateCarousel() {
     const total = slides.length;
+    const stageW = stage.clientWidth || window.innerWidth || 360;
+    const stepX = stageW < 480 ? Math.max(76, Math.round(stageW * 0.23)) : stageW < 768 ? 106 : 124;
     slideEls.forEach((el) => {
       const idx = Number(el.getAttribute('data-slide-idx'));
       let diff = idx - activeIdx;
@@ -252,9 +254,9 @@ function renderHome(profile, cv) {
       if (diff < -total / 2) diff += total;
       const abs = Math.abs(diff);
       const isActive = diff === 0;
-      const tx = diff * 124;
-      const sc = isActive ? 1 : abs === 1 ? 0.8 : 0.64;
-      const op = abs > 2 && total > 3 ? 0 : isActive ? 1 : abs === 1 ? 0.5 : 0.24;
+      const tx = diff * stepX;
+      const sc = isActive ? 1 : abs === 1 ? (stageW < 480 ? 0.78 : 0.8) : 0.62;
+      const op = abs > 2 && total > 3 ? 0 : isActive ? 1 : abs === 1 ? (stageW < 480 ? 0.42 : 0.5) : 0.2;
       const z = isActive ? 30 : abs === 1 ? 20 : 10;
       el.classList.toggle('active', isActive);
       el.style.transform = `translateX(${tx}px) scale(${sc})`;
@@ -267,6 +269,7 @@ function renderHome(profile, cv) {
     titleEl.textContent = cur.title;
     subEl.textContent = `${activeIdx + 1} / ${slides.length} · ${cur.subtitle}`;
   }
+  window.addEventListener('resize', updateCarousel);
 
   const goPrev = () => { activeIdx = (activeIdx - 1 + slides.length) % slides.length; updateCarousel(); };
   const goNext = () => { activeIdx = (activeIdx + 1) % slides.length; updateCarousel(); };

@@ -13,7 +13,7 @@ function renderAbout(profile, experiences, cv) {
   app.innerHTML = `
     <section class="section-border section">
       <div class="container about-grid">
-        <div class="stack-md" style="max-width:420px;width:100%;margin:0 auto;">
+        <div class="stack-md about-portrait-box" style="max-width:420px;width:100%;margin:0 auto;">
           <div class="portrait-frame">
             ${
               hasPhoto
@@ -27,7 +27,7 @@ function renderAbout(profile, experiences, cv) {
           </div>
         </div>
 
-        <div class="stack-lg">
+        <div class="stack-lg min-w-0">
           <div class="stack-sm">
             <p class="eyebrow">Biography & Verified Credentials</p>
             <h1 class="page-title headline-sky">${esc(profile.fullName)}</h1>
@@ -44,7 +44,7 @@ function renderAbout(profile, experiences, cv) {
               : ''
           }
 
-          <div class="card flex-between" style="background:rgba(15,37,68,0.88);border-color:rgba(56,189,248,0.28);">
+          <div class="card flex-between about-cv-card" style="background:rgba(15,37,68,0.88);border-color:rgba(56,189,248,0.28);">
             <div class="stack-sm" style="gap:4px;">
               <p class="eyebrow">Curriculum Vitae</p>
               <h2 style="font-size:18px;font-weight:700;">${esc(cv ? cv.title : 'Curriculum Vitae')}</h2>

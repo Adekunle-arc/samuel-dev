@@ -40,7 +40,7 @@ export function renderHeader(activeKey, profile, cv) {
           <span class="brand-text">${esc(profile.displayName || 'Adeniran Samuel')}</span>
         </a>
         <nav class="nav-desktop" aria-label="Primary Navigation">${desktopLinks}</nav>
-        <div class="flex-row">
+        <div class="header-actions">
           <a href="/contact" class="btn btn-primary btn-sm header-cta">Contact Me</a>
           <button type="button" id="mobile-menu-btn" class="menu-toggle" aria-expanded="false" aria-label="Open menu">
             ${icon('menu', 22)}

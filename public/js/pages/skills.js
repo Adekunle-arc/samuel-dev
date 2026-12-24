@@ -64,11 +64,11 @@ function renderWorkbenchCanvas(skills) {
             .map((o) => `<button type="button" class="chip ${gridCols === o.c ? 'active' : ''}" data-cols="${o.c}">${o.label}</button>`)
             .join('')}
         </div>
-        <div style="display:grid;grid-template-columns:repeat(${gridCols},1fr);gap:12px;background:var(--navy-void);border:1px solid var(--sky-line);border-radius:12px;padding:16px;">
+        <div class="wb-sim-grid" style="display:grid;grid-template-columns:repeat(${gridCols},1fr);gap:12px;background:var(--navy-void);border:1px solid var(--sky-line);border-radius:12px;padding:16px;">
           ${['Semantic Header', 'Fluid Card Track', 'Readable Measure']
             .map(
               (cell, i) => `
-              <div style="background:var(--navy-surface);border:1px solid var(--sky-line);border-radius:10px;padding:14px;">
+              <div class="wb-sim-cell" style="background:var(--navy-surface);border:1px solid var(--sky-line);border-radius:10px;padding:14px;">
                 <span class="font-mono" style="font-size:11px;color:var(--sky);">0${i + 1}</span>
                 <p style="font-size:13px;font-weight:600;margin-top:4px;">${cell}</p>
               </div>`,
@@ -123,7 +123,7 @@ function renderWorkbenchCanvas(skills) {
             )
             .join('')}
         </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div class="wb-swatch-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
           <div style="padding:12px;border-radius:10px;background:#071426;border:1px solid rgba(56,189,248,0.28);font-size:11px;" class="font-mono"><strong>Deep Navy</strong><br/>#071426</div>
           <div style="padding:12px;border-radius:10px;background:#38BDF8;color:#071426;font-size:11px;" class="font-mono"><strong>Sky Accent</strong><br/>#38BDF8</div>
           <div style="padding:12px;border-radius:10px;background:#818CF8;color:#071426;font-size:11px;" class="font-mono"><strong>Orbit Indigo</strong><br/>#818CF8</div>
@@ -158,9 +158,9 @@ function renderWorkbenchCanvas(skills) {
   }
 
   return `${inner}
-    <div class="flex-between" style="padding-top:16px;border-top:1px solid var(--sky-line);font-size:12px;" >
+    <div class="flex-between wb-stack-footer" style="padding-top:16px;border-top:1px solid var(--sky-line);font-size:12px;">
       <span class="font-mono" style="color:var(--ink-muted);">Verified Technical Stack</span>
-      <span class="font-mono" style="color:var(--ink-soft);">${esc(techSkills.slice(0, 5).map((s) => s.name).join(' · '))}</span>
+      <span class="font-mono wrap-anywhere" style="color:var(--ink-soft);">${esc(techSkills.slice(0, 5).map((s) => s.name).join(' · '))}</span>
     </div>`;
 }
 
