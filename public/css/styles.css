@@ -373,10 +373,10 @@ main { flex: 1; }
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 40px;
+  gap: 32px;
   align-items: center;
-  padding-top: 48px;
-  padding-bottom: 56px;
+  padding-top: 32px;
+  padding-bottom: 40px;
 }
 
 .hero-grid > *,
@@ -393,9 +393,9 @@ main { flex: 1; }
 @media (min-width: 1024px) {
   .hero-grid {
     grid-template-columns: 7fr 5fr;
-    gap: 48px;
-    padding-top: 76px;
-    padding-bottom: 80px;
+    gap: 40px;
+    padding-top: 36px;
+    padding-bottom: 44px;
   }
 }
 
@@ -440,7 +440,7 @@ main { flex: 1; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
 }
 
 .greeting-bubble {
@@ -483,14 +483,14 @@ main { flex: 1; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   user-select: none;
 }
 
 .carousel-stage {
   position: relative;
   width: 100%;
-  height: 360px;
+  height: 318px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -499,16 +499,16 @@ main { flex: 1; }
 }
 
 @media (min-width: 640px) {
-  .carousel-stage { height: 420px; }
+  .carousel-stage { height: 358px; }
 }
 
 .carousel-shadow {
   position: absolute;
-  bottom: 12px;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   width: 72%;
-  height: 38px;
+  height: 32px;
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.26) 0%, rgba(7, 20, 38, 0) 72%);
   pointer-events: none;
@@ -755,7 +755,7 @@ main { flex: 1; }
    ========================================================================== */
 .page-hero {
   border-bottom: 1px solid rgba(56, 189, 248, 0.12);
-  padding: 48px 0 56px;
+  padding: 36px 0 40px;
 }
 .page-title {
   font-size: clamp(2.1rem, 5vw, 3.75rem);
@@ -1322,9 +1322,9 @@ main { flex: 1; }
   }
 
   .hero-grid {
-    gap: 28px;
-    padding-top: 32px;
-    padding-bottom: 40px;
+    gap: 24px;
+    padding-top: 24px;
+    padding-bottom: 32px;
   }
   .eyebrow {
     font-size: 11px;
@@ -1372,7 +1372,7 @@ main { flex: 1; }
     text-align: center;
   }
 
-  .carousel-stage { height: 328px; }
+  .carousel-stage { height: 298px; }
   .carousel-slide {
     width: min(210px, 60vw);
     border-radius: 18px;
@@ -1384,8 +1384,8 @@ main { flex: 1; }
   .carousel-nav-prev { left: 4px; }
   .carousel-nav-next { right: 4px; }
 
-  .section { padding: 40px 0; }
-  .page-hero { padding: 34px 0 38px; }
+  .section { padding: 36px 0; }
+  .page-hero { padding: 26px 0 30px; }
   .page-title { font-size: clamp(1.85rem, 7.8vw, 2.5rem); }
   .page-lead { font-size: 14.5px; margin-top: 10px; }
 
