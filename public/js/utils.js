@@ -41,6 +41,19 @@ export function slugify(text) {
     .slice(0, 120);
 }
 
+export function isAutoFilename(text) {
+  const s = String(text || '').trim();
+  if (!s) return true;
+  return (
+    /^(file|img|vid|dsc|pxl|dcim|photo|image|pic|screenshot|snap|whatsapp)([_-]|\d)/i.test(s) ||
+    /\d{6,8}[_-](wa\d+|\d{2,})/i.test(s) ||
+    /^20\d{6}[_-]?\d*/.test(s) ||
+    /^[0-9a-f]{16,}$/i.test(s) ||
+    /^\d{6,}$/.test(s) ||
+    /\.(jpe?g|png|webp|gif|heic)$/i.test(s)
+  );
+}
+
 export function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;

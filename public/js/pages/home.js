@@ -2,7 +2,7 @@
 import { DEFAULT_CV, DEFAULT_PROFILE } from '../config.js';
 import { renderFooter, renderHeader } from '../layout.js';
 import { fetchPublicCv, fetchSiteProfile, trackEvent } from '../store.js';
-import { esc, icon, isSafeHttpUrl } from '../utils.js';
+import { esc, icon, isAutoFilename, isSafeHttpUrl } from '../utils.js';
 
 const MARQUEE_ITEMS = [
   'HTML5 Semantic Structure',
@@ -43,25 +43,37 @@ const DEFAULT_FACETS = [
 ];
 
 function buildSlides(profile) {
-  const valid = (profile.carouselPhotos || []).filter((p) => p && p.url && isSafeHttpUrl(p.url));
+  const seen = new Set();
+  const valid = (profile.carouselPhotos || []).filter((p) => {
+    if (!p || !p.url || !isSafeHttpUrl(p.url)) return false;
+    const key = p.url.trim();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   if (valid.length > 0) {
-    return valid.map((p, idx) => ({
-      id: p.id || `c-${idx}`,
-      title: p.title || profile.displayName,
-      subtitle: `Portrait 0${idx + 1}`,
-      url: p.url,
-      altText: p.altText || `${profile.displayName} portrait ${idx + 1}`,
-      focalPoint: p.focalPoint || '50% 20%',
-    }));
+    return valid.map((p, idx) => {
+      const cleanTitle = isAutoFilename(p.title) ? '' : String(p.title || '').trim();
+      return {
+        id: p.id || `c-${idx}`,
+        title: cleanTitle || profile.displayName,
+        hasCustomTitle: Boolean(cleanTitle),
+        subtitle: `Portrait ${String(idx + 1).padStart(2, '0')}`,
+        url: p.url,
+        altText: isAutoFilename(p.altText) ? `${profile.displayName} portrait ${idx + 1}` : (p.altText || `${profile.displayName} portrait ${idx + 1}`),
+        focalPoint: p.focalPoint || '50% 20%',
+      };
+    });
   }
   if (profile.activePhotoUrl && isSafeHttpUrl(profile.activePhotoUrl)) {
     return [
       {
         id: 'active-primary',
         title: profile.displayName,
+        hasCustomTitle: false,
         subtitle: 'Front-End Web Developer',
         url: profile.activePhotoUrl,
-        altText: profile.activePhotoAlt || `${profile.displayName} portrait`,
+        altText: isAutoFilename(profile.activePhotoAlt) ? `${profile.displayName} portrait` : (profile.activePhotoAlt || `${profile.displayName} portrait`),
         focalPoint: profile.activePhotoFocus || '50% 20%',
       },
       ...DEFAULT_FACETS.slice(1, 3),
@@ -111,10 +123,14 @@ function renderHome(profile, cv) {
                     ${
                       s.url
                         ? `<img src="${esc(s.url)}" alt="${esc(s.altText)}" referrerPolicy="no-referrer" style="object-position:${esc(s.focalPoint || '50% 20%')};" />
-                           <div class="carousel-slide-overlay">
-                             <div class="carousel-slide-title">${esc(s.title)}</div>
-                             <div class="carousel-slide-sub">${esc(s.subtitle)}</div>
-                           </div>`
+                           ${
+                             s.hasCustomTitle
+                               ? `<div class="carousel-slide-overlay">
+                                    <div class="carousel-slide-title">${esc(s.title)}</div>
+                                    <div class="carousel-slide-sub">${esc(s.subtitle)}</div>
+                                  </div>`
+                               : ''
+                           }`
                         : `<div class="carousel-facet">
                              <div class="carousel-facet-top"><span>0${idx + 1}</span><span>${esc(firstName)}</span></div>
                              <div class="carousel-facet-art">

@@ -44,7 +44,7 @@ import {
   updateProfilePhotoDoc,
   uploadBlobToFirestore,
 } from '../store.js';
-import { esc, formatBytes, formatDate, icon, isSafeHttpUrl } from '../utils.js';
+import { esc, formatBytes, formatDate, icon, isAutoFilename, isSafeHttpUrl } from '../utils.js';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -427,7 +427,7 @@ function renderPhotosTab() {
         <div class="flex-between">
           <div>
             <h2 style="font-size:18px;font-weight:700;color:var(--admin-navy);">Saved Portraits (${state.photos.length})</h2>
-            <p style="font-size:12px;color:var(--admin-muted);">All portraits are aligned in uniform 3:4 frames. Select multiple checkboxes to delete in bulk.</p>
+            <p style="font-size:12px;color:var(--admin-muted);">In Home Carousel: <strong>${carouselIds.size} / 8</strong> · Uniform 3:4 frames. Select checkboxes to remove extras in bulk.</p>
           </div>
           ${
             state.photos.length > 0
@@ -456,7 +456,7 @@ function renderPhotosTab() {
                            ${isActive ? `<span class="photo-pill">Active</span>` : ''}
                          </div>
                          <div class="photo-card-body">
-                           <p class="truncate" style="font-size:13px;font-weight:700;color:var(--admin-navy);">${esc(p.title)}</p>
+                           <p class="truncate" style="font-size:13px;font-weight:700;color:var(--admin-navy);">${esc(isAutoFilename(p.title) ? 'Portrait' : p.title)}</p>
                            <p class="font-mono" style="font-size:10px;color:var(--admin-muted);">${formatBytes(p.sizeBytes)}</p>
                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
                              <button type="button" class="admin-btn admin-btn-xs" data-photo-use="${esc(p.id)}" ${isActive ? 'disabled' : ''}>${isActive ? 'In Use' : 'Use'}</button>
@@ -920,12 +920,18 @@ function bindEvents() {
   document.getElementById('photo-file-input')?.addEventListener('change', (e) => {
     const files = Array.from(e.target.files || []);
     files.forEach((file) => {
+      const dup = state.stagedPhotos.some(
+        (s) => s.file.name === file.name && s.file.size === file.size && s.file.lastModified === file.lastModified,
+      );
+      if (dup) return;
+      const nextNum = state.photos.length + state.stagedPhotos.length + 1;
       state.stagedPhotos.push({
         file,
         preview: URL.createObjectURL(file),
-        title: file.name.replace(/\.[^.]+$/, '').slice(0, 80),
+        title: `Portrait ${String(nextNum).padStart(2, '0')}`,
       });
     });
+    e.target.value = '';
     render();
   });
   root.querySelectorAll('[data-stage-title]').forEach((inp) =>
@@ -975,10 +981,10 @@ function bindEvents() {
       batch.forEach((b) => URL.revokeObjectURL(b.preview));
       state.stagedPhotos = [];
 
-      // Sync first uploaded as active if none exists, and add to carousel up to 8
+      // Sync first uploaded as active if none exists, and add to carousel up to 8 (deduplicated)
       const updatedCarousel = [...(state.profile.carouselPhotos || [])];
       results.forEach((r) => {
-        if (updatedCarousel.length < 8 && !updatedCarousel.some((c) => c.id === r.id)) updatedCarousel.push(r);
+        if (updatedCarousel.length < 8 && !updatedCarousel.some((c) => c.id === r.id || c.url === r.url)) updatedCarousel.push(r);
       });
       await saveSiteProfile({
         ...state.profile,
