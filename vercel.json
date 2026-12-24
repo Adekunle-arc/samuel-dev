@@ -1,8 +1,13 @@
 {
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
   "rewrites": [
-    {
-      "source": "/((?!api|assets|favicon.svg|robots.txt|sitemap.xml).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/skills", "destination": "/skills.html" },
+    { "source": "/works", "destination": "/works.html" },
+    { "source": "/works/:slug", "destination": "/project.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/admin", "destination": "/admin.html" }
   ]
 }
